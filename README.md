@@ -184,4 +184,4 @@ DOI metadata is provided by [Crossref](https://www.crossref.org/). Thanks to Cro
 
 ## License
 
-Released under the [GNU General Public License v3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html).
+Released under the [GNU General Public License v3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html). See [`LICENSE`](LICENSE) for the full text.
