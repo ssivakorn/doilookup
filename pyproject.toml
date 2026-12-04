@@ -23,7 +23,7 @@ dependencies = ["requests"]
 test = ["pytest"]
 
 [project.urls]
-Homepage = "https://github.com/ssivakorn/doi-tools"
+Homepage = "https://github.com/ssivakorn/doilookup"
 
 [project.scripts]
 doilookup = "doilookup.cli:main"

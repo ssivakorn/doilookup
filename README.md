@@ -9,7 +9,7 @@ Lookups use the [Crossref](https://www.crossref.org/) guest query service.
 Requires Python 3.8 or newer. Install straight from GitHub:
 
 ```sh
-pip install git+https://github.com/ssivakorn/doi-tools.git
+pip install git+https://github.com/ssivakorn/doilookup.git
 ```
 
 This installs the `doilookup` package and the `doilookup` command. Its only dependency, [`requests`](https://pypi.org/project/requests/), is installed automatically.
@@ -151,8 +151,8 @@ else:
 ## Development
 
 ```sh
-git clone https://github.com/ssivakorn/doi-tools.git
-cd doi-tools
+git clone https://github.com/ssivakorn/doilookup.git
+cd doilookup
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[test]'
 pytest
@@ -164,7 +164,7 @@ The tests are offline: they replace the HTTP call with canned Crossref responses
 
 If you use doilookup in your research, please cite it as:
 
-> Suphannee Sivakorn. *doilookup: DOI lookup from author and title* (version 0.0.1). 2015. https://github.com/ssivakorn/doi-tools
+> Suphannee Sivakorn. *doilookup: DOI lookup from author and title* (version 0.0.1). 2015. https://github.com/ssivakorn/doilookup
 
 BibTeX:
 
@@ -174,7 +174,7 @@ BibTeX:
   title   = {doilookup: {DOI} lookup from author and title},
   version = {0.0.1},
   year    = {2015},
-  url     = {https://github.com/ssivakorn/doi-tools}
+  url     = {https://github.com/ssivakorn/doilookup}
 }
 ```
 
