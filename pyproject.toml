@@ -7,7 +7,7 @@ name = "doilookup"
 version = "0.0.1"
 description = "Look up a paper's DOI from an author's last name and the title, via Crossref"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = { text = "GPL-3.0-or-later" }
 authors = [{ name = "Suphannee Sivakorn" }]
 keywords = ["doi", "crossref", "citation", "bibliography"]
