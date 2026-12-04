@@ -1,5 +1,9 @@
 # doilookup
 
+[![Release](https://img.shields.io/github/v/release/ssivakorn/doilookup)](https://github.com/ssivakorn/doilookup/releases)
+[![License: GPL-3.0](https://img.shields.io/github/license/ssivakorn/doilookup)](LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
+
 A small Python library and command-line tool that finds the [DOI (Digital Object Identifier)](https://www.doi.org/) of a published paper from the author's last name and the paper's title.
 
 Lookups use the [Crossref](https://www.crossref.org/) guest query service.
