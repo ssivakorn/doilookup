@@ -4,25 +4,25 @@ This file provides guidance to AI coding agents working with code in this reposi
 
 ## Overview
 
-A single-file Python 3 CLI (`doilookup.py`) that looks up a paper's DOI from an author's last name and the paper title, using the Crossref guest query service (`https://doi.crossref.org/guestquery`).
+`doilookup` is a Python library and CLI that looks up a paper's DOI from an author's last name and the paper title, using the Crossref guest query service (`https://doi.crossref.org/guestquery`). It's packaged with `pyproject.toml` (setuptools, `src/` layout). The version is set in two places that must stay in sync: `pyproject.toml` and `src/doilookup/__init__.py`.
 
-## Running
-
-The only third-party dependency is `requests` (there's no requirements file).
+## Commands
 
 ```sh
-python3 doilookup.py -a "sivakorn" -t "I am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs"
-python3 doilookup.py -a <lastname> -t <title> --html out.html   # also save the raw Crossref HTML response
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e '.[test]'                       # editable install + pytest
+pytest                                         # all tests (offline)
+pytest tests/test_doilookup.py::test_cli_not_found_exits_1   # one test
+doilookup -a sivakorn -t "I am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs"   # live request
+python -m build                                # sdist + wheel (needs `pip install build`)
 ```
 
-There are no tests, linters, or build steps. Every run makes a live request to Crossref.
+There is no linter configured.
 
-## How it works
+## Layout and behavior
 
-- `lookup(author, title, html=None)` POSTs a form (`PAYLOAD`, with `queryType=author-title`) to Crossref. It lowercases the author and title, then regex-scrapes every `<a href=...>` from the returned HTML and keeps only the links that contain `http://dx.doi.org/`. It returns a list of DOI URLs.
-- `main()` parses the arguments and prints each result as `author|title|doi_url`.
-- Things to keep in mind:
-  - Results are printed to **stderr**, not stdout.
-  - A search with no matches prints nothing. The `SEARCH_NOTFOUND` constant is defined but never used.
-  - Parsing depends on the format of Crossref's HTML page. If Crossref starts returning `https://doi.org/` links, the `http://dx.doi.org/` filter will silently drop them.
-- License: GPLv3 (header in `doilookup.py`).
+- `src/doilookup/core.py`: `lookup(author, title, html=None, timeout=30)`. It POSTs the `PAYLOAD` form (`queryType=author-title`, author and title lowercased) to Crossref, calls `raise_for_status()`, regex-scrapes every `<a href=...>` from the HTML and keeps links containing `http://dx.doi.org/`. Network/HTTP errors propagate as `requests.RequestException`.
+- `src/doilookup/cli.py`: `main(argv=None)` returns an exit code (the console script `doilookup = doilookup.cli:main` passes it to `sys.exit`). Results go to **stdout** as `author|title|doi_url`; messages go to stderr. Exit codes: `0` found, `1` no match, `2` request failed. `__main__.py` enables `python -m doilookup`.
+- Tests in `tests/` monkeypatch `doilookup.core.requests.post` with a fake response, so they never hit the network. Keep it that way.
+- Parsing depends on Crossref's HTML page. If Crossref starts returning `https://doi.org/` links, the `DOI_URL_PREFIX` filter will silently drop them.
+- License: GPLv3 or later (header in `core.py`).

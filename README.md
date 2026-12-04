@@ -1,58 +1,53 @@
-# doi-tools
+# doilookup
 
-A small command-line tool that finds the DOI (Digital Object Identifier) of a published paper from the author's last name and the paper's title.
+A small Python library and command-line tool that finds the [DOI (Digital Object Identifier)](https://www.doi.org/) of a published paper from the author's last name and the paper's title.
 
 Lookups use the [Crossref](https://www.crossref.org/) guest query service.
 
-## Requirements
-
-- Python 3
-- [`requests`](https://pypi.org/project/requests/)
-
-```sh
-pip install requests
-```
-
 ## Installation
 
-```sh
-git clone https://github.com/ssivakorn/doi-tools.git
-cd doi-tools
-```
-
-## Usage
+Requires Python 3.8 or newer. Install straight from GitHub:
 
 ```sh
-python3 doilookup.py -a <author-lastname> -t "<paper title>" [--html <file>]
+pip install git+https://github.com/ssivakorn/doi-tools.git
 ```
+
+This installs the `doilookup` package and the `doilookup` command. Its only dependency, [`requests`](https://pypi.org/project/requests/), is installed automatically.
+
+## Command-line usage
+
+```sh
+doilookup -a <author-lastname> -t "<paper title>" [--html <file>]
+```
+
+`python -m doilookup ...` works the same way.
 
 | Option | Required | Description |
 |---|---|---|
 | `-a`, `--author` | yes | Last name of one of the paper's authors |
 | `-t`, `--title` | yes | Paper title (case-insensitive) |
 | `--html FILE` | no | Also save the raw HTML response from Crossref to `FILE` |
+| `-V`, `--version` | no | Show the version and exit |
 | `-h`, `--help` | no | Show help and exit |
 
-### Output format
+### Output and exit codes
 
-Each match is printed on its own line as:
+Each match is printed to **stdout** on its own line as:
 
 ```
 author|title|doi_url
 ```
 
-If Crossref returns several matches, you get one line per match.
+If Crossref returns several matches, you get one line per match. Messages go to stderr.
+
+| Exit code | Meaning |
+|---|---|
+| `0` | At least one DOI was found |
+| `1` | No DOI was found |
+| `2` | The request to Crossref failed (network or HTTP error) |
 
 ### Notes
 
-- **Results are written to stderr**, not stdout. To capture them in a file or pipe them to another command, redirect stderr:
-
-  ```sh
-  python3 doilookup.py -a "sivakorn" -t "I am Robot" 2> results.txt
-  python3 doilookup.py -a "sivakorn" -t "I am Robot" 2>&1 | cut -d'|' -f3
-  ```
-
-- **No match means no output.** The tool still exits with status `0`, so check whether any output was produced rather than relying on the exit code.
 - Every lookup sends a live request to Crossref, so you need network access. Please keep request volumes reasonable.
 - Results come from parsing Crossref's HTML results page. If Crossref changes that page, the tool may stop returning results.
 
@@ -63,27 +58,36 @@ All outputs below are from real runs against Crossref.
 ### Look up a single paper
 
 ```sh
-$ python3 doilookup.py -a "sivakorn" -t "I am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs"
+$ doilookup -a "sivakorn" -t "I am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs"
 sivakorn|I am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs|http://dx.doi.org/10.1109/EuroSP.2016.37
 ```
 
 ```sh
-$ python3 doilookup.py -a "He" -t "Deep Residual Learning for Image Recognition"
+$ doilookup -a "He" -t "Deep Residual Learning for Image Recognition"
 He|Deep Residual Learning for Image Recognition|http://dx.doi.org/10.1109/CVPR.2016.90
 ```
 
 Titles are matched case-insensitively:
 
 ```sh
-$ python3 doilookup.py -a "LeCun" -t "deep learning"
+$ doilookup -a "LeCun" -t "deep learning"
 LeCun|deep learning|http://dx.doi.org/10.1038/nature14539
+```
+
+### When nothing is found
+
+```sh
+$ doilookup -a "Vaswani" -t "Attention is all you need"
+doilookup: no DOI found for author='Vaswani' title='Attention is all you need'
+$ echo $?
+1
 ```
 
 ### Print only the DOI URL
 
 ```sh
-$ python3 doilookup.py -a "sivakorn" -t "I am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs" 2>&1 | cut -d'|' -f3
-http://dx.doi.org/10.1109/EuroSP.2016.37
+$ doilookup -a "LeCun" -t "deep learning" | cut -d'|' -f3
+http://dx.doi.org/10.1038/nature14539
 ```
 
 ### Look up many papers from a file
@@ -100,23 +104,21 @@ Then run:
 
 ```sh
 $ while IFS='|' read -r author title; do
-    python3 doilookup.py -a "$author" -t "$title" 2>&1
-  done < papers.txt
-sivakorn|I am Robot: (Deep) Learning to Break Semantic Image CAPTCHAs|http://dx.doi.org/10.1109/EuroSP.2016.37
-He|Deep Residual Learning for Image Recognition|http://dx.doi.org/10.1109/CVPR.2016.90
+    doilookup -a "$author" -t "$title" || echo "not found: $title" >> missing.txt
+  done < papers.txt > results.txt
 ```
 
-The third paper printed nothing because Crossref returned no match for it (see [Notes](#notes) above).
+Found DOIs go to `results.txt` and titles with no match are listed in `missing.txt`.
 
 ### Save the raw Crossref response
 
 ```sh
-python3 doilookup.py -a "sivakorn" -t "I am Robot" --html crossref.html
+doilookup -a "sivakorn" -t "I am Robot" --html crossref.html
 ```
 
 This is useful for debugging when a lookup returns nothing you expected.
 
-## Using it from Python
+## Library usage
 
 ```python
 from doilookup import lookup
@@ -125,22 +127,54 @@ dois = lookup("sivakorn", "I am Robot: (Deep) Learning to Break Semantic Image C
 print(dois)  # ['http://dx.doi.org/10.1109/EuroSP.2016.37']
 ```
 
-`lookup(author, title, html=None)` returns a list of DOI URLs (empty if nothing was found). Pass a filename as `html` to also save the raw response.
+`lookup(author, title, html=None, timeout=30)`:
+
+- returns a list of DOI URLs, which is empty if nothing was found
+- saves the raw Crossref response to the file named by `html`, if given
+- gives up after `timeout` seconds
+- raises `requests.RequestException` on network or HTTP errors
+
+Handling errors and empty results:
+
+```python
+import requests
+from doilookup import lookup
+
+try:
+    dois = lookup("He", "Deep Residual Learning for Image Recognition", timeout=10)
+except requests.RequestException as exc:
+    print("Crossref request failed:", exc)
+else:
+    print(dois[0] if dois else "no match")
+```
+
+## Development
+
+```sh
+git clone https://github.com/ssivakorn/doi-tools.git
+cd doi-tools
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e '.[test]'
+pytest
+```
+
+The tests are offline: they replace the HTTP call with canned Crossref responses.
 
 ## Citation
 
-If you use doi-tools in your research, please cite it as:
+If you use doilookup in your research, please cite it as:
 
-> Suphannee Sivakorn. *doi-tools: DOI lookup from author and title*. 2015. https://github.com/ssivakorn/doi-tools
+> Suphannee Sivakorn. *doilookup: DOI lookup from author and title* (version 0.0.1). 2015. https://github.com/ssivakorn/doi-tools
 
 BibTeX:
 
 ```bibtex
-@software{sivakorn_doi_tools,
-  author = {Sivakorn, Suphannee},
-  title  = {doi-tools: {DOI} lookup from author and title},
-  year   = {2015},
-  url    = {https://github.com/ssivakorn/doi-tools}
+@software{sivakorn_doilookup,
+  author  = {Sivakorn, Suphannee},
+  title   = {doilookup: {DOI} lookup from author and title},
+  version = {0.0.1},
+  year    = {2015},
+  url     = {https://github.com/ssivakorn/doi-tools}
 }
 ```
 
@@ -150,4 +184,4 @@ DOI metadata is provided by [Crossref](https://www.crossref.org/). Thanks to Cro
 
 ## License
 
-Released under the [GNU General Public License v3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html). See the header of `doilookup.py` for details.
+Released under the [GNU General Public License v3.0 or later](https://www.gnu.org/licenses/gpl-3.0.html).
