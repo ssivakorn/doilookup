@@ -1,5 +1,6 @@
 # doilookup
 
+[![Tests](https://github.com/ssivakorn/doilookup/actions/workflows/tests.yml/badge.svg)](https://github.com/ssivakorn/doilookup/actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/ssivakorn/doilookup)](https://github.com/ssivakorn/doilookup/releases)
 [![License: GPL-3.0](https://img.shields.io/github/license/ssivakorn/doilookup)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/)
